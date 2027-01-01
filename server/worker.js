@@ -22,12 +22,21 @@ export const d1 = db => { const q = (s, ...a) => db.prepare(s).bind(...a); retur
   delParts: p => q('DELETE FROM parts WHERE k>=? AND k<?', ...like(p)).run(),
   getSet: async () => { const r = await q("SELECT v FROM kv WHERE k='settings'").first(); return r && JSON.parse(r.v) },
   putSet: s => q("INSERT INTO kv (k,v) VALUES ('settings',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", JSON.stringify(s)).run(),
+  getAdmins: async () => { const r = await q("SELECT v FROM kv WHERE k='admins'").first(); return r && JSON.parse(r.v) },
+  putAdmins: l => q("INSERT INTO kv (k,v) VALUES ('admins',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", JSON.stringify(l)).run(),
+  seen: async (k, ms, now) => (await q('SELECT COUNT(*) AS n FROM hits WHERE k=? AND t>=?', k, now - ms).first()).n,
+  clear: k => q('DELETE FROM hits WHERE k=?', k).run(),
   nextNo: async () => +(await q("INSERT INTO kv (k,v) VALUES ('no','1001') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1 RETURNING v").first()).v,
   hit: async (k, ms, now) => { const r = await db.batch([q('DELETE FROM hits WHERE k=? AND t<?', k, now - ms), q('INSERT INTO hits (k,t) VALUES (?,?)', k, now), q('SELECT COUNT(*) AS n FROM hits WHERE k=?', k)]); return r[2].results[0].n }
 } };
 const HOURS = 12;
-async function sign(t, env) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('session:' + env.ADMIN_PASSWORD), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('') }
-async function signedIn(req, env) { const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)adm=(\d{13})\.([0-9a-f]{64})(?:;|$)/); if (!m || !env.ADMIN_PASSWORD || +m[1] < Date.now()) return false; const g = await sign(m[1], env); let d = 0; for (let i = 0; i < 64; i++) d |= g.charCodeAt(i) ^ m[2].charCodeAt(i); return d === 0 }
+// The session cookie names the account and is signed. A new password changes the account's v, which signs out every older session.
+async function sign(t, env) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('session:' + env.SETUP_CODE), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('') }
+async function signedIn(req, env, st) {
+  const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)adm=(\d{13})\.([0-9a-f]{12})\.([0-9a-f]{64})(?:;|$)/); if (!m || !env.SETUP_CODE || +m[1] < Date.now()) return null;
+  const a = (await st.getAdmins() || []).find(x => x.id === m[2]); if (!a) return null;
+  const g = await sign(`${m[1]}.${a.id}.${a.v}`, env); let d = 0; for (let i = 0; i < 64; i++) d |= g.charCodeAt(i) ^ m[3].charCodeAt(i); return d === 0 ? a : null;
+}
 const SAFE = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 
 export default { async fetch(req, env) {
@@ -39,10 +48,10 @@ export default { async fetch(req, env) {
     if (write && (req.headers.get('x-app') !== '1' || (req.headers.get('origin') && req.headers.get('origin') !== url.origin))) return out(403, { error: 'Not allowed' });
     if (+(req.headers.get('content-length') || 0) > 1100000) return out(413, { error: 'Too big' });
     await setup(env.DB);
-    const ip = (await sha('ip' + (req.headers.get('cf-connecting-ip') || '') + (env.ADMIN_PASSWORD || ''))).slice(0, 20);
-    const [s, b, x = {}] = await handle({ method: req.method, path, body: write ? await req.text() : '', secret: req.headers.get('x-key') || '', admin: path.startsWith('admin') && await signedIn(req, env), ip }, d1(env.DB), { password: env.ADMIN_PASSWORD });
+    const ip = (await sha('ip' + (req.headers.get('cf-connecting-ip') || '') + (env.SETUP_CODE || ''))).slice(0, 20);
+    const st = d1(env.DB), [s, b, x = {}] = await handle({ method: req.method, path, body: write ? await req.text() : '', secret: req.headers.get('x-key') || '', admin: path.startsWith('admin') && await signedIn(req, env, st), ip }, st, { setup: env.SETUP_CODE });
     const headers = {}, ck = (v, age) => `adm=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
-    if (x.login) { const t = String(Date.now() + HOURS * 36e5); headers['set-cookie'] = ck(`${t}.${await sign(t, env)}`, HOURS * 3600) } if (x.logout) headers['set-cookie'] = ck('', 0);
+    if (x.login) { const t = String(Date.now() + HOURS * 36e5); headers['set-cookie'] = ck(`${t}.${x.login.id}.${await sign(`${t}.${x.login.id}.${x.login.v}`, env)}`, HOURS * 3600) } if (x.logout) headers['set-cookie'] = ck('', 0);
     return out(s, b, { text: x.text, headers });
   } catch (e) { console.error(e); return out(500, { error: 'Something went wrong. Try again in a moment.' }) }
 } };
