@@ -1,9 +1,13 @@
 # Birthday surprise
 
-Make a birthday surprise with a name, photos, a letter and music, then send it as a link they tap to open, or as a video.
+A small shop for birthday cards that people open by touch. Customers order, try a marked trial, pay, and get the finished card as a link.
 
-- App: https://00neko00.github.io/birthday-surprise/
-- Gifts are locked (AES-GCM) in the maker's browser before they are saved to the `gifts` branch. The key is only in the link, so nobody can read a gift without its link. Nothing personal is kept unlocked here.
+- `/` the shop: choose a card, fill in the form, send the order
+- `/order/` the customer's own page: trial, changes, payment, final link
+- `/admin/` the shop owner's page: check, edit, approve, confirm payment
+- `/card/` the finished card
+
+On GitHub Pages this is a **practice copy**: orders stay in the visitor's own browser and nothing is sent anywhere. The real shop needs the server in `server/worker.js`, made for Cloudflare Workers with a D1 database (`wrangler.jsonc`) and one secret called `ADMIN_PASSWORD`, at least 10 characters. The order rules are in `lib/core.js`. Orders, photos and receipts are kept in that database and never in this repository.
 
 ## Third-party parts
 
