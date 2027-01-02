@@ -7,7 +7,7 @@ A small shop for birthday cards that people open by touch. Customers order, try 
 - `/admin/` the shop owner's page: check, edit, approve, confirm payment
 - `/card/` the finished card
 
-On GitHub Pages this is a **practice copy**: orders stay in the visitor's own browser and nothing is sent anywhere. The real shop needs the server in `server/worker.js`, made for Cloudflare Workers with a D1 database (`wrangler.jsonc`) and one secret called `SETUP_CODE`, at least 12 characters. The setup code makes the first admin account on the admin page and can reset a forgotten password. Admin passwords are hashed before they leave the browser, and the database keeps only a salted hash. The order rules are in `lib/core.js`. Orders, photos and receipts are kept in that database and never in this repository.
+On GitHub Pages this is a **practice copy**: orders stay in the visitor's own browser and nothing is sent anywhere. The real shop needs the server in `server/worker.js`, made for Cloudflare Workers with a D1 database (`wrangler.jsonc`) and one secret called `SETUP_CODE`, at least 12 characters. The setup code makes the first admin account on the admin page and can reset a forgotten password. An optional second secret, `TELEGRAM_TOKEN`, turns on Telegram alerts for new orders and receipts. Alerts hold only the order number. Admin passwords are hashed before they leave the browser, and the database keeps only a salted hash. The order rules are in `lib/core.js`. Orders, photos and receipts are kept in that database and never in this repository.
 
 ## Third-party parts
 
