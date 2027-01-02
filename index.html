@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23a3142f'/%3E%3Cpath d='M7 14h18v11H7zM6 10h20v4H6zM16 10v15' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Figtree:wght@400;600;700&family=Great+Vibes&display=swap">
-<link rel="stylesheet" href="lib/site.css?v=ed972dbd">
+<link rel="stylesheet" href="lib/site.css?v=decc67f6">
 </head>
 <body data-page="shop">
 <p id="practice" hidden><span>Practice site. Orders stay in this browser only and no one is charged.</span><a href="admin/">Open the admin page</a></p>
@@ -20,7 +20,7 @@
 <p class="note" id="lookn" role="status"></p><div class="looks" id="looks"></div><p><button class="b" type="button" id="morelooks">Show more cards</button></p></section>
 <section class="how"><h2>How it works</h2><ol><li><b>Fill in your card</b>Add their name, a letter, photos and a song. You see the card change as you type.</li><li><b>We check it</b>We look over every card before you get it.</li><li><b>Try it free</b>You open the full card with a TRIAL mark for <span id="tdays">3</span> days, and you can ask for changes.</li><li><b>Pay and send</b><span id="price"></span>After payment you get a link and a video to send on the day.</li></ol></section>
 <section id="mine" hidden></section>
-</main><footer class="foot"><div class="wrap"><span data-shop>Birthday surprise</span><span id="ask" hidden>. Questions? <span id="askc"></span></span></div></footer>
+</main><footer class="foot"><div class="wrap"><span data-shop>Birthday surprise</span><span id="ask" hidden>. Questions? <span id="askc"></span></span> · <a href="privacy/" target="_blank">Privacy note / Notis privasi</a></div></footer>
 <dialog id="maker" aria-labelledby="stept"><div id="work"><div id="stage"><div id="player"></div><button class="b" id="fullb" type="button" aria-label="Show full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.500" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 <form id="form" autocomplete="off"><div class="mh"><div><p><span id="stepn"></span> · <span id="dname"></span></p><h2 id="stept"></h2></div><button class="b" type="button" id="closem">Close</button></div><div id="stepbar"></div>
 <fieldset id="f-who"><legend>Names</legend>
@@ -47,7 +47,7 @@
 <label class="b" id="drop">Add photos<input id="files" type="file" accept="image/*" multiple></label>
 <p class="note" id="photonote" role="status"></p>
 <ul id="photos"></ul>
-</fieldset><fieldset id="f-music"><legend>Music</legend>
+<p class="note">Your photos are used only for this card. Please add only photos that the people in them are happy to share. <a href="privacy/" target="_blank">Privacy note / Notis privasi</a></p></fieldset><fieldset id="f-music"><legend>Music</legend>
 <div class="opts" id="music">
 <label class="opt"><input type="radio" name="music" value="tune" checked>Birthday tune</label>
 <label class="opt"><input type="radio" name="music" value="link">YouTube or Spotify link</label>
@@ -62,7 +62,7 @@
 <label class="f">When is the birthday? (optional)<input id="when" type="date"></label>
 <label class="f">Anything we should know? (optional)<textarea id="note" maxlength="400" style="min-height:80px"></textarea></label>
 <label class="chk"><input type="checkbox" id="okay"><span>You may use these photos and words to make this card.</span></label>
-<p class="note">Only our team sees your order. We use your details only for this card, and we delete them if you ask.</p></fieldset>
+<p class="note">Only our team sees your order. We use these details and photos only to make and deliver this card, and we delete them if you ask. <a href="privacy/" target="_blank">Read the privacy note / Notis privasi</a></p></fieldset>
 <div class="mf"><p class="note" id="formnote" role="status"></p><p class="row" style="margin:0"><button class="b" type="button" id="back">Back</button><button class="b main" type="button" id="next">Next</button></p></div></form></div>
 <div id="sent" hidden><h2>Your order is in</h2><p class="lead">Order <b id="sentno"></b>. We check it first, then your trial opens on your order page. Keep this link, because it’s the only way back to your order.</p><label class="f">Your order page<input id="sentlink" readonly></label><p class="row"><a class="b main" id="sentgo">Open my order page</a><button class="b" type="button" id="sentcopy">Copy the link</button><button class="b" type="button" id="sentclose">Close</button></p></div></dialog>
 <div id="attic" hidden><section id="filmsec" hidden><h2>Or send it as a video</h2><p class="note">A video plays right inside the chat, but they can only watch it. It takes about a minute to make.</p><button class="b" type="button" id="film">Make the video</button><p class="note" id="filmnote" role="status"></p><div id="filmbox" hidden><canvas id="thumb" width="180" height="320" aria-hidden="true"></canvas><div><progress id="bar" max="1" value="0" aria-label="Video progress"></progress><button class="b" type="button" id="stop">Stop</button></div></div>
@@ -70,6 +70,6 @@
 <ol><li>Save it to your phone or computer.</li><li>Open their chat in WhatsApp and attach the video.</li><li>Send it on the day.</li></ol></div></div></section></div><div hidden><div id="openings"></div><button id="go"></button><div id="send"></div></div>
 <p id="toast" role="status" hidden></p>
 <script src="lib/engine.js?v=c6b45ca9"></script>
-<script src="lib/app.js?v=cf298bfb"></script>
+<script src="lib/app.js?v=4b4d03c3"></script>
 </body>
 </html>

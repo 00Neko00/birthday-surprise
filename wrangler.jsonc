@@ -13,6 +13,11 @@
    "/api/*"
   ]
  },
+ "triggers": {
+  "crons": [
+   "17 19 * * *"
+  ]
+ },
  "d1_databases": [
   {
    "binding": "DB",

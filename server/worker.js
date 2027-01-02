@@ -1,5 +1,5 @@
 // The server: keeps orders in the D1 database and checks who may see what. The pages themselves are plain files.
-import { handle, sendAlert, sha } from '../lib/core.js';
+import { cleanUp, handle, sendAlert, sha } from '../lib/core.js';
 let ready;
 const setup = db => ready ||= db.batch([
   'CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, status TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL, doc TEXT NOT NULL)',
@@ -20,6 +20,10 @@ export const d1 = db => { const q = (s, ...a) => db.prepare(s).bind(...a); retur
   hasPart: async k => !!await q('SELECT 1 AS x FROM parts WHERE k=?', k).first(),
   putPart: (k, v) => q('INSERT INTO parts (k,body) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET body=excluded.body', k, v).run(),
   delParts: p => q('DELETE FROM parts WHERE k>=? AND k<?', ...like(p)).run(),
+  delPart: k => q('DELETE FROM parts WHERE k=?', k).run(),
+  // orders the daily clean-up should look at; it checks each one again before it deletes anything
+  due: async t => (await q("SELECT id FROM orders WHERE (status IN ('new','trial','change','pay') AND updated<?) OR (status='done' AND json_extract(doc,'$.receiptGone') IS NULL AND COALESCE(json_extract(doc,'$.doneAt'),updated)<?) OR (status='expired' AND json_extract(doc,'$.wiped') IS NULL) ORDER BY RANDOM() LIMIT 30", t, t).all()).results,
+  dropHits: t => q('DELETE FROM hits WHERE t<?', t).run(),
   getSet: async () => { const r = await q("SELECT v FROM kv WHERE k='settings'").first(); return r && JSON.parse(r.v) },
   putSet: s => q("INSERT INTO kv (k,v) VALUES ('settings',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", JSON.stringify(s)).run(),
   getAdmins: async () => { const r = await q("SELECT v FROM kv WHERE k='admins'").first(); return r && JSON.parse(r.v) },
@@ -43,7 +47,10 @@ async function signedIn(req, env, st) {
 const telegram = env => { const k = (env.TELEGRAM_TOKEN || '').trim(); return !k ? undefined : !/^\d+:[\w-]+$/.test(k) ? async () => ({ ok: false, error_code: 401 }) : async (m, b = {}) => { try { const r = await fetch(`${env.TELEGRAM_API || 'https://api.telegram.org'}/bot${k}/${m}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(6000) }), j = await r.json(); return { ok: j.ok === true, error_code: j.error_code, result: j.result } } catch { return { ok: false, error_code: 0 } } } };
 const SAFE = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 
-export default { async fetch(req, env, ctx) {
+export default {
+// once a day, see triggers in wrangler.jsonc
+async scheduled(ev, env) { await setup(env.DB); const d = await cleanUp(d1(env.DB), Date.now()); console.log(`Clean-up: ${d.receipts} receipts deleted, ${d.closed} old orders closed`) },
+async fetch(req, env, ctx) {
   const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
   const out = (s, b, h = {}) => new Response(h.text ? b : JSON.stringify(b), { status: s, headers: { ...SAFE, 'content-type': h.text ? 'text/plain; charset=utf-8' : 'application/json', ...h.headers } });
   try {
